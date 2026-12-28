@@ -54,7 +54,9 @@ class NeuralNetwork:
         h, y_hat = self.inference(x_train)
         error = y_hat - y_train
         jacobians = self.softmax_differentiation(x_train)
-        first_partial = (2 * error) / np.maximum(1 - (error ** 2), self.epsilon)
+
+        CEL_partial = np.sign(error)
+        first_partial = CEL_partial / np.maximum(1 - np.abs(error), self.epsilon)
         delta = (first_partial[:, None, :] @ jacobians).squeeze(axis=1)
         for H, W, B in zip(reversed(h), reversed(self.weights), reversed(self.biases)):
             bias_partial = np.mean(delta, axis=0)
@@ -90,7 +92,7 @@ class NeuralNetwork:
 
             _, y_hat = self.inference(x_train)
             error = y_hat - y_train
-            loss = np.sum(-np.log(np.maximum(1 - (error ** 2), self.epsilon))) / x_train.shape[0]
+            loss = np.sum(-np.log(np.maximum(1 - np.abs(error), self.epsilon))) / x_train.shape[0]
             loss_history.append(loss)
 
         return loss_history
